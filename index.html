@@ -1,0 +1,1838 @@
+
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 시네마 스튜디오 - 스토리를 영화로</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans KR & Noto Serif KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans KR"', 'sans-serif'],
+                        serif: ['"Noto Serif KR"', 'serif'],
+                    },
+                    colors: {
+                        cinema: {
+                            950: '#070709',
+                            900: '#0e0e12',
+                            800: '#16161d',
+                            700: '#22222c',
+                            gold: '#eab308',
+                            amber: '#f59e0b',
+                            crimson: '#e11d48'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0e0e12;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2a2a35;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f3f4e;
+        }
+
+        /* 켄 번즈 (Ken Burns) 카메라 모션 애니메이션 */
+        @keyframes kb-zoom-in {
+            0% { transform: scale(1) translate(0, 0); }
+            100% { transform: scale(1.16) translate(-1%, -1%); }
+        }
+        @keyframes kb-zoom-out {
+            0% { transform: scale(1.16) translate(1%, 1%); }
+            100% { transform: scale(1) translate(0, 0); }
+        }
+        @keyframes kb-pan-right {
+            0% { transform: scale(1.12) translate(-3%, 0); }
+            100% { transform: scale(1.12) translate(3%, 0); }
+        }
+        @keyframes kb-pan-left {
+            0% { transform: scale(1.12) translate(3%, 0); }
+            100% { transform: scale(1.12) translate(-3%, 0); }
+        }
+        @keyframes kb-tilt-up {
+            0% { transform: scale(1.12) translate(0, 3%); }
+            100% { transform: scale(1.12) translate(0, -3%); }
+        }
+
+        .anim-zoom-in { animation: kb-zoom-in 14s ease-out forwards; }
+        .anim-zoom-out { animation: kb-zoom-out 14s ease-out forwards; }
+        .anim-pan-right { animation: kb-pan-right 14s ease-in-out forwards; }
+        .anim-pan-left { animation: kb-pan-left 14s ease-in-out forwards; }
+        .anim-tilt-up { animation: kb-tilt-up 14s ease-in-out forwards; }
+        .anim-paused { animation-play-state: paused !important; }
+
+        /* 영화 자막 텍스트 그림자 */
+        .cinema-subtitle {
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 1);
+        }
+
+        /* 필름 그레인 오버레이 효과 */
+        .film-grain {
+            background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0);
+            background-size: 24px 24px;
+        }
+    </style>
+</head>
+<body class="bg-cinema-950 text-gray-100 font-sans antialiased min-h-screen flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
+
+    <!-- 상단 네비게이션 & 워크플로우 헤더 -->
+    <header class="border-b border-white/10 bg-cinema-900/90 backdrop-blur-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- 로고 -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="switchStep(1)">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-rose-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
+                    <i data-lucide="clapperboard" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-tight text-white flex items-center gap-2">
+                        AI 시네마 스튜디오
+                        <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30">DIRECTOR CUT</span>
+                    </h1>
+                </div>
+            </div>
+
+            <!-- 3단계 워크플로우 인디케이터 -->
+            <nav class="hidden md:flex items-center gap-2 bg-cinema-950/80 p-1.5 rounded-2xl border border-white/5">
+                <button id="nav-step-1" onclick="switchStep(1)" class="step-btn flex items-center gap-2 px-4 py-1.5 rounded-xl text-sm font-medium transition-all bg-amber-500 text-cinema-950 shadow">
+                    <span class="w-5 h-5 rounded-full bg-black/20 flex items-center justify-center text-xs font-bold">1</span>
+                    스토리 각본 작성
+                </button>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-gray-600"></i>
+                <button id="nav-step-2" onclick="switchStep(2)" disabled class="step-btn flex items-center gap-2 px-4 py-1.5 rounded-xl text-sm font-medium transition-all text-gray-500 disabled:opacity-40 disabled:cursor-not-allowed">
+                    <span class="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-xs font-bold">2</span>
+                    AI 연출 & 스토리보드
+                </button>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-gray-600"></i>
+                <button id="nav-step-3" onclick="switchStep(3)" disabled class="step-btn flex items-center gap-2 px-4 py-1.5 rounded-xl text-sm font-medium transition-all text-gray-500 disabled:opacity-40 disabled:cursor-not-allowed">
+                    <span class="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center text-xs font-bold">3</span>
+                    시네마 극장 상영
+                </button>
+            </nav>
+
+            <!-- 모바일용 간략 단계 표시 -->
+            <div class="flex md:hidden items-center gap-1.5">
+                <span id="mobile-step-badge" class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30">1단계: 스토리 작성</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 알림 토스트 / 메시지 박스 (alert 대체) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- 메인 컨텐츠 영역 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- =========================================================
+             STEP 1: 스토리 입력 및 스타일 설정
+        ========================================================= -->
+        <section id="step-1-view" class="space-y-6 animate-fade-in">
+            <!-- 히어로 배너 -->
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-cinema-800 via-cinema-900 to-cinema-800 border border-white/10 p-6 sm:p-8 shadow-2xl">
+                <div class="absolute -right-10 -top-10 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute -left-10 -bottom-10 w-64 h-64 bg-rose-600/10 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="relative z-10 max-w-2xl">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-amber-400 text-xs font-medium mb-3">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> AI 영화 감독 & 아트 디렉터 엔진
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight leading-snug">
+                        당신의 머릿속 이야기를<br class="sm:hidden"> 한 편의 <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-rose-400">시네마틱 영화</span>로 상영하세요.
+                    </h2>
+                    <p class="mt-2.5 text-sm sm:text-base text-gray-400 leading-relaxed">
+                        짧은 소설이나 시나리오를 입력하면 AI 감독이 장면을 분할하고, 16:9 와이드 스틸컷과 성우 나레이션, 배경 사운드트랙을 자동으로 연출합니다.
+                    </p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- 좌측: 스토리 에디터 (7컬럼) -->
+                <div class="lg:col-span-7 flex flex-col bg-cinema-900 rounded-3xl border border-white/10 p-5 sm:p-6 shadow-xl">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <label for="story-input" class="text-base font-bold text-white flex items-center gap-2">
+                            <i data-lucide="feather" class="w-4 h-4 text-amber-400"></i> 원작 스토리 / 시나리오
+                        </label>
+                        <span id="char-count" class="text-xs text-gray-400 font-mono">0 / 2000자</span>
+                    </div>
+
+                    <!-- 샘플 스토리 프리셋 버튼 -->
+                    <div class="mb-4">
+                        <p class="text-xs text-gray-400 mb-2">빠른 테스트를 위한 추천 샘플 스토리:</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <button type="button" onclick="loadSampleStory('scifi')" class="text-left p-2.5 rounded-xl bg-cinema-800 hover:bg-cinema-700 border border-white/5 hover:border-amber-500/40 transition-all group">
+                                <div class="text-xs font-bold text-amber-400 group-hover:text-amber-300 flex items-center gap-1">
+                                    <span>🚀</span> 궤도 정거장의 편지
+                                </div>
+                                <div class="text-[11px] text-gray-400 truncate mt-0.5">감성 SF · 실사 영화풍</div>
+                            </button>
+                            <button type="button" onclick="loadSampleStory('fantasy')" class="text-left p-2.5 rounded-xl bg-cinema-800 hover:bg-cinema-700 border border-white/5 hover:border-emerald-500/40 transition-all group">
+                                <div class="text-xs font-bold text-emerald-400 group-hover:text-emerald-300 flex items-center gap-1">
+                                    <span>🌿</span> 비 내리는 숲의 전차
+                                </div>
+                                <div class="text-[11px] text-gray-400 truncate mt-0.5">판타지 · 지브리 감성</div>
+                            </button>
+                            <button type="button" onclick="loadSampleStory('noir')" class="text-left p-2.5 rounded-xl bg-cinema-800 hover:bg-cinema-700 border border-white/5 hover:border-rose-500/40 transition-all group">
+                                <div class="text-xs font-bold text-rose-400 group-hover:text-rose-300 flex items-center gap-1">
+                                    <span>🕵️</span> 자정의 네온 탐정
+                                </div>
+                                <div class="text-[11px] text-gray-400 truncate mt-0.5">느와르 · 사이버펑크</div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <textarea id="story-input" rows="11" maxlength="2000"
+                        placeholder="여기에 영화로 만들고 싶은 이야기를 자유롭게 적어주세요.&#10;예시: 비가 내리는 2088년 서울의 밤, 기억을 수리하는 노인은 고장 난 안드로이드 소녀를 발견한다..."
+                        class="w-full flex-1 bg-cinema-950 text-gray-100 placeholder-gray-600 rounded-2xl p-4 border border-white/10 focus:border-amber-500/60 focus:ring-2 focus:ring-amber-500/20 focus:outline-none text-sm sm:text-base leading-relaxed resize-none transition-all"></textarea>
+
+                    <div class="flex items-center justify-between mt-3 pt-2">
+                        <button type="button" onclick="clearStory()" class="text-xs text-gray-400 hover:text-white flex items-center gap-1.5 px-3 py-1.5 rounded-lg hover:bg-white/5 transition-colors">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> 내용 지우기
+                        </button>
+                        <span class="text-xs text-gray-500">팁: 등장인물의 감정과 배경 묘사가 풍부할수록 멋진 장면이 탄생합니다.</span>
+                    </div>
+                </div>
+
+                <!-- 우측: 영화 연출 옵션 (5컬럼) -->
+                <div class="lg:col-span-5 flex flex-col justify-between bg-cinema-900 rounded-3xl border border-white/10 p-5 sm:p-6 shadow-xl space-y-6">
+                    <div class="space-y-5">
+                        <h3 class="text-base font-bold text-white flex items-center gap-2">
+                            <i data-lucide="sliders" class="w-4 h-4 text-amber-400"></i> 감독 연출 & 비주얼 설정
+                        </h3>
+
+                        <!-- 장르 선택 -->
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2.5">영화 장르 (사운드트랙 & 톤앤매너)</label>
+                            <div id="genre-options" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                <button type="button" data-value="SF / 우주" class="option-chip active-genre p-2.5 rounded-xl border text-xs font-medium text-center transition-all bg-amber-500/20 border-amber-500 text-amber-300">
+                                    🚀 SF / 미래
+                                </button>
+                                <button type="button" data-value="감성 판타지" class="option-chip p-2.5 rounded-xl border border-white/10 bg-cinema-800 text-gray-300 hover:border-white/30 text-xs font-medium text-center transition-all">
+                                    ✨ 감성 판타지
+                                </button>
+                                <button type="button" data-value="느와르 / 미스터리" class="option-chip p-2.5 rounded-xl border border-white/10 bg-cinema-800 text-gray-300 hover:border-white/30 text-xs font-medium text-center transition-all">
+                                    🕵️ 느와르 스릴러
+                                </button>
+                                <button type="button" data-value="서정적 로맨스" class="option-chip p-2.5 rounded-xl border border-white/10 bg-cinema-800 text-gray-300 hover:border-white/30 text-xs font-medium text-center transition-all">
+                                    🌸 서정 로맨스
+                                </button>
+                                <button type="button" data-value="웅장한 어드벤처" class="option-chip p-2.5 rounded-xl border border-white/10 bg-cinema-800 text-gray-300 hover:border-white/30 text-xs font-medium text-center transition-all">
+                                    ⚔️ 대서사 모험
+                                </button>
+                                <button type="button" data-value="잔잔한 휴먼 드라마" class="option-chip p-2.5 rounded-xl border border-white/10 bg-cinema-800 text-gray-300 hover:border-white/30 text-xs font-medium text-center transition-all">
+                                    ☕ 휴먼 드라마
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 비주얼 아트 스타일 선택 -->
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2.5">비주얼 아트 스타일 (화풍)</label>
+                            <div id="style-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <button type="button" data-value="Cinematic live-action film still, anamorphic lens, 35mm film grain, dramatic lighting, photorealistic, 8k" class="style-chip active-style flex items-center gap-3 p-3 rounded-xl border bg-amber-500/20 border-amber-500 text-left transition-all">
+                                    <span class="text-xl">🎬</span>
+                                    <div>
+                                        <div class="text-xs font-bold text-amber-300">시네마틱 실사 영화</div>
+                                        <div class="text-[10px] text-gray-400">35mm 아나모픽 렌즈 & 극장 조명</div>
+                                    </div>
+                                </button>
+                                <button type="button" data-value="Studio Ghibli inspired hand-painted anime style, lush scenery, warm nostalgic lighting, detailed background art" class="style-chip flex items-center gap-3 p-3 rounded-xl border border-white/10 bg-cinema-800 hover:border-white/30 text-left transition-all">
+                                    <span class="text-xl">🎨</span>
+                                    <div>
+                                        <div class="text-xs font-bold text-gray-200">지브리 감성 애니메이션</div>
+                                        <div class="text-[10px] text-gray-400">따뜻한 수채 배경과 서정적 작화</div>
+                                    </div>
+                                </button>
+                                <button type="button" data-value="Cyberpunk neon aesthetic, rain-slicked streets, volumetric fog, blade runner style, high contrast cyan and magenta lighting" class="style-chip flex items-center gap-3 p-3 rounded-xl border border-white/10 bg-cinema-800 hover:border-white/30 text-left transition-all">
+                                    <span class="text-xl">🌃</span>
+                                    <div>
+                                        <div class="text-xs font-bold text-gray-200">사이버펑크 네온</div>
+                                        <div class="text-[10px] text-gray-400">블레이드 러너 스타일의 몽환적 야경</div>
+                                    </div>
+                                </button>
+                                <button type="button" data-value="Dreamy watercolor and oil painting illustration, soft brush strokes, ethereal atmosphere, storybook art" class="style-chip flex items-center gap-3 p-3 rounded-xl border border-white/10 bg-cinema-800 hover:border-white/30 text-left transition-all">
+                                    <span class="text-xl">🖌️</span>
+                                    <div>
+                                        <div class="text-xs font-bold text-gray-200">몽환적 수채화 일러스트</div>
+                                        <div class="text-[10px] text-gray-400">동화책 같은 부드러운 붓터치</div>
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 장면 수 설정 -->
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <label for="scene-count-range" class="text-xs font-semibold text-gray-400 uppercase tracking-wider">목표 씬(장면) 분할 개수</label>
+                                <span id="scene-count-label" class="text-xs font-bold text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/30">5개 장면</span>
+                            </div>
+                            <input id="scene-count-range" type="range" min="4" max="6" value="5" class="w-full accent-amber-500 bg-cinema-950 h-2 rounded-lg cursor-pointer">
+                            <div class="flex justify-between text-[10px] text-gray-500 mt-1">
+                                <span>4씬 (빠른 호흡)</span>
+                                <span>5씬 (표준 단편)</span>
+                                <span>6씬 (풍부한 전개)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 영화 제작 시작 버튼 -->
+                    <button id="btn-generate-movie" type="button" onclick="startMovieProduction()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-cinema-950 font-black text-base shadow-xl shadow-amber-500/20 flex items-center justify-center gap-2.5 transition-all transform active:scale-[0.99]">
+                        <i data-lucide="film" class="w-5 h-5"></i>
+                        <span>AI 감독에게 영화 제작 맡기기</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             STEP 2: AI 시나리오 분석 & 스토리보드 편집 뷰
+        ========================================================= -->
+        <section id="step-2-view" class="hidden space-y-6">
+            <!-- 영화 메타데이터 헤더 카드 -->
+            <div class="bg-cinema-900 rounded-3xl border border-white/10 p-6 sm:p-8 shadow-xl relative overflow-hidden">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                    <div class="space-y-2 max-w-3xl">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span id="meta-genre-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30">SF / 우주</span>
+                            <span id="meta-mood-badge" class="px-3 py-1 rounded-full text-xs font-medium bg-white/5 text-gray-300 border border-white/10">음악 무드: 몽환적 신스</span>
+                        </div>
+                        <h2 id="movie-title-display" class="text-2xl sm:text-4xl font-serif font-bold text-white tracking-tight">영화 제목 로딩 중...</h2>
+                        <p id="movie-synopsis-display" class="text-sm sm:text-base text-gray-300 leading-relaxed">시놉시스 분석 중...</p>
+                        <div id="movie-characters-display" class="pt-2 flex flex-wrap items-center gap-2 text-xs text-gray-400">
+                            <!-- 등장인물 태그 동적 삽입 -->
+                        </div>
+                    </div>
+
+                    <!-- 상단 액션 버튼 그룹 -->
+                    <div class="flex flex-wrap sm:flex-nowrap items-center gap-3 shrink-0">
+                        <button type="button" onclick="exportScript()" class="px-4 py-3 rounded-2xl bg-cinema-800 hover:bg-cinema-700 text-gray-200 border border-white/10 text-sm font-semibold flex items-center gap-2 transition-all">
+                            <i data-lucide="download" class="w-4 h-4"></i> 대본 저장
+                        </button>
+                        <button id="btn-enter-theater" type="button" onclick="enterTheaterMode()" class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-cinema-950 font-black text-sm shadow-lg shadow-amber-500/25 flex items-center gap-2 transition-all">
+                            <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                            <span>극장에서 영화 상영하기</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 전체 이미지 생성 진행률 바 -->
+                <div id="generation-progress-box" class="mt-6 pt-5 border-t border-white/10">
+                    <div class="flex items-center justify-between text-xs mb-2">
+                        <span id="generation-status-text" class="text-amber-400 font-medium flex items-center gap-2">
+                            <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> AI 아트 디렉터가 각 장면의 스틸컷을 촬영하고 있습니다...
+                        </span>
+                        <span id="generation-count-text" class="font-mono text-gray-400">0 / 5 완료</span>
+                    </div>
+                    <div class="w-full h-2 bg-cinema-950 rounded-full overflow-hidden">
+                        <div id="generation-progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-rose-500 transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 스토리보드 씬 카드 리스트 -->
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i data-lucide="layout-grid" class="w-5 h-5 text-amber-400"></i> 씬(Scene)별 스토리보드 & 대사 편집
+                </h3>
+                <span class="text-xs text-gray-400">자막을 직접 수정하거나 마음에 들지 않는 씬 이미지를 다시 생성할 수 있습니다.</span>
+            </div>
+
+            <div id="storyboard-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- 씬 카드들이 동적으로 렌더링됨 -->
+            </div>
+        </section>
+
+        <!-- =========================================================
+             STEP 3: 시네마틱 영화 상영관 (극장 플레이어) 모드
+        ========================================================= -->
+        <section id="step-3-view" class="hidden space-y-5">
+            <!-- 상영관 상단 컨트롤 바 -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-cinema-900/90 border border-white/10 px-5 py-3 rounded-2xl">
+                <div class="flex items-center gap-3">
+                    <button type="button" onclick="exitTheaterToStoryboard()" class="px-3.5 py-2 rounded-xl bg-cinema-800 hover:bg-cinema-700 text-xs font-semibold text-gray-200 border border-white/10 flex items-center gap-1.5 transition-colors">
+                        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> 스토리보드 편집
+                    </button>
+                    <div>
+                        <span class="text-[10px] uppercase tracking-widest text-amber-400 font-bold block">NOW SHOWING</span>
+                        <h2 id="theater-movie-title" class="text-sm sm:text-base font-bold text-white truncate max-w-[200px] sm:max-w-md">영화 제목</h2>
+                    </div>
+                </div>
+
+                <!-- 오디오 & 연출 설정 -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <!-- 성우 나레이션 TTS 토글 -->
+                    <button id="btn-toggle-tts" type="button" onclick="toggleTTS()" class="px-3 py-2 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-semibold flex items-center gap-1.5 transition-all" title="AI 성우 나레이션 켜기/끄기">
+                        <i data-lucide="mic" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">성우 나레이션</span>
+                    </button>
+
+                    <!-- 배경음악 BGM 토글 -->
+                    <button id="btn-toggle-bgm" type="button" onclick="toggleBGM()" class="px-3 py-2 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-semibold flex items-center gap-1.5 transition-all" title="앰비언트 배경음악 켜기/끄기">
+                        <i data-lucide="music" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">배경 사운드</span>
+                    </button>
+
+                    <!-- 재생 속도 조절 -->
+                    <button id="btn-playback-speed" type="button" onclick="cyclePlaybackSpeed()" class="px-2.5 py-2 rounded-xl bg-cinema-800 hover:bg-cinema-700 text-gray-300 border border-white/10 text-xs font-mono font-bold transition-colors" title="나레이션 속도 조절">
+                        1.0x
+                    </button>
+
+                    <!-- 전체화면 버튼 -->
+                    <button type="button" onclick="toggleFullscreen()" class="p-2 rounded-xl bg-cinema-800 hover:bg-cinema-700 text-gray-300 border border-white/10 transition-colors" title="전체화면 전환">
+                        <i data-lucide="maximize" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 극장 메인 스크린 (16:9 레터박스 컨테이너) -->
+            <div id="theater-screen-wrapper" class="relative w-full bg-black rounded-3xl overflow-hidden border border-white/15 shadow-2xl select-none">
+                <!-- 상단 레터박스 바 -->
+                <div class="w-full h-6 sm:h-10 bg-black z-20 relative flex items-center justify-between px-5 text-[10px] font-mono text-gray-500 tracking-widest">
+                    <span id="theater-scene-indicator">SCENE 01 / 05</span>
+                    <span id="theater-camera-badge" class="text-amber-500/80">CAMERA: SLOW ZOOM IN</span>
+                </div>
+
+                <!-- 16:9 비주얼 캔버스 영역 -->
+                <div class="relative w-full aspect-video bg-cinema-950 overflow-hidden flex items-center justify-center">
+                    <!-- 씬 일러스트 이미지 -->
+                    <img id="theater-scene-image" src="" alt="영화 장면" class="w-full h-full object-cover opacity-0 transition-opacity duration-1000" />
+
+                    <!-- 이미지 로딩 중 또는 미생성 시 대체 비주얼 -->
+                    <div id="theater-image-fallback" class="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-cinema-900 to-black text-gray-400 p-6 text-center">
+                        <i data-lucide="film" class="w-12 h-12 text-amber-500/50 mb-3 animate-pulse"></i>
+                        <p class="text-sm font-medium">장면 스틸컷을 현상하는 중입니다...</p>
+                    </div>
+
+                    <!-- 시네마틱 비네팅 & 필름 그레인 오버레이 -->
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-black/40 pointer-events-none"></div>
+                    <div class="absolute inset-0 film-grain pointer-events-none"></div>
+
+                    <!-- 화자 / 상황 태그 (좌상단) -->
+                    <div id="theater-location-tag" class="absolute top-4 left-5 z-20 px-3 py-1 rounded-lg bg-black/60 backdrop-blur-md border border-white/10 text-xs text-gray-300 font-medium">
+                        장소 묘사
+                    </div>
+
+                    <!-- 영화 자막 영역 (하단 중앙) -->
+                    <div class="absolute bottom-4 sm:bottom-8 inset-x-4 sm:inset-x-12 z-20 flex flex-col items-center text-center pointer-events-none">
+                        <span id="theater-speaker-name" class="hidden px-2.5 py-0.5 mb-1.5 rounded bg-amber-500/90 text-cinema-950 font-bold text-xs tracking-wide shadow">
+                            화자
+                        </span>
+                        <p id="theater-subtitle-text" class="cinema-subtitle font-serif text-base sm:text-xl md:text-2xl lg:text-[26px] text-white font-medium leading-relaxed max-w-4xl transition-all duration-300">
+                            자막이 여기에 표시됩니다.
+                        </p>
+                    </div>
+
+                    <!-- 엔딩 크레딧 오버레이 (마지막 씬 종료 시 표시) -->
+                    <div id="theater-ending-overlay" class="hidden absolute inset-0 z-30 bg-black/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center animate-fade-in">
+                        <span class="text-xs tracking-[0.3em] text-amber-400 uppercase mb-2">THE END</span>
+                        <h3 id="ending-movie-title" class="text-2xl sm:text-4xl font-serif font-bold text-white mb-3">영화 제목</h3>
+                        <p class="text-sm text-gray-400 max-w-md mb-6">AI 시네마 스튜디오에서 제작된 오리지널 단편 영화입니다.</p>
+                        <div class="flex flex-wrap items-center justify-center gap-3">
+                            <button type="button" onclick="replayMovie()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-cinema-950 font-bold text-sm flex items-center gap-2 transition-colors">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i> 처음부터 다시 상영
+                            </button>
+                            <button type="button" onclick="exitTheaterToStoryboard()" class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm flex items-center gap-2 transition-colors">
+                                <i data-lucide="edit-3" class="w-4 h-4"></i> 스토리보드로 돌아가기
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 하단 레터박스 바 & 타임라인 프로그레스 -->
+                <div class="w-full bg-black z-20 relative px-4 sm:px-6 py-3 sm:py-4 border-t border-white/10">
+                    <!-- 씬 세그먼트 프로그레스 바 -->
+                    <div id="theater-timeline-segments" class="flex items-center gap-1.5 mb-3 cursor-pointer">
+                        <!-- 세그먼트 바 동적 생성 -->
+                    </div>
+
+                    <!-- 플레이어 하단 조작 버튼 -->
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2 sm:gap-3">
+                            <button type="button" onclick="prevScene()" class="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-gray-200 transition-colors" title="이전 장면">
+                                <i data-lucide="skip-back" class="w-4 h-4"></i>
+                            </button>
+                            <button id="btn-play-pause" type="button" onclick="togglePlayPause()" class="w-10 h-10 rounded-full bg-amber-500 hover:bg-amber-400 text-cinema-950 flex items-center justify-center shadow-lg shadow-amber-500/20 transition-all" title="재생 / 일시정지">
+                                <i id="icon-play-pause" data-lucide="pause" class="w-5 h-5 fill-current"></i>
+                            </button>
+                            <button type="button" onclick="nextScene()" class="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-gray-200 transition-colors" title="다음 장면">
+                                <i data-lucide="skip-forward" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <!-- 씬 썸네일 퀵 점프 -->
+                        <div id="theater-quick-thumbs" class="hidden md:flex items-center gap-2">
+                            <!-- 썸네일 버튼 동적 생성 -->
+                        </div>
+
+                        <div class="text-xs text-gray-400 font-mono">
+                            <span id="theater-status-badge" class="inline-flex items-center gap-1.5 text-emerald-400">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> 상영 중
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- AI 분석 전체화면 로딩 모달 -->
+    <div id="ai-loading-modal" class="hidden fixed inset-0 z-50 bg-cinema-950/90 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center">
+        <div class="relative w-20 h-20 mb-6">
+            <div class="absolute inset-0 rounded-full border-4 border-amber-500/20"></div>
+            <div class="absolute inset-0 rounded-full border-4 border-t-amber-500 animate-spin"></div>
+            <div class="absolute inset-0 flex items-center justify-center">
+                <i data-lucide="clapperboard" class="w-8 h-8 text-amber-400"></i>
+            </div>
+        </div>
+        <h3 class="text-xl sm:text-2xl font-bold text-white mb-2">AI 감독이 시나리오를 분석하고 있습니다</h3>
+        <p id="loading-modal-subtext" class="text-sm text-gray-400 max-w-md">
+            원작의 감정선과 배경을 파악하여 핵심 장면 분할 및 카메라 콘티를 작성 중입니다...
+        </p>
+    </div>
+
+    <!-- API 오류 안내 및 스마트 오프라인 연출 전환 모달 -->
+    <div id="error-fallback-modal" class="hidden fixed inset-0 z-50 bg-cinema-950/90 backdrop-blur-xl flex items-center justify-center p-4">
+        <div class="bg-cinema-900 border border-rose-500/40 rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl space-y-5">
+            <div class="flex items-start gap-3.5">
+                <div class="w-11 h-11 rounded-2xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center shrink-0 text-rose-400">
+                    <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-white">클라우드 AI 연결에 일시적인 문제가 발생했습니다</h3>
+                    <p id="error-detail-message" class="text-xs sm:text-sm text-rose-300 mt-1.5 leading-relaxed break-words bg-rose-950/50 p-3 rounded-xl border border-rose-500/20">
+                        오류 상세 내용이 여기에 표시됩니다.
+                    </p>
+                </div>
+            </div>
+            <p class="text-xs sm:text-sm text-gray-400 leading-relaxed">
+                네트워크 상태나 API 할당량/키 설정으로 인해 클라우드 응답이 지연되었습니다. 아래 버튼을 누르면 <strong class="text-amber-400">내장 스마트 연출 엔진</strong>이 입력하신 스토리를 즉시 분석하여 시네마틱 16:9 아트웍과 함께 영화를 완성합니다.
+            </p>
+            <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+                <button type="button" onclick="runOfflineSmartDirector()" class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-rose-600 hover:from-amber-400 hover:to-rose-500 text-cinema-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 transition-all">
+                    <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    <span>기본 AI 연출 엔진으로 즉시 생성 (오프라인 모드)</span>
+                </button>
+                <button type="button" onclick="closeErrorModal()" class="py-3 px-4 rounded-xl bg-cinema-800 hover:bg-cinema-700 text-gray-300 border border-white/10 text-xs sm:text-sm font-semibold transition-colors">
+                    닫기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. 전역 상태 관리 및 샘플 데이터
+        // =========================================================================
+        const apiKey = ""; // 런타임 환경에서 자동 주입됨
+
+        const SAMPLE_STORIES = {
+            scifi: {
+                genre: "SF / 우주",
+                style: "Cinematic live-action film still, anamorphic lens, 35mm film grain, dramatic lighting, photorealistic, 8k",
+                text: "2142년, 토성의 고리를 공전하는 외로운 궤도 정거장 '아르카디아'. 통신 엔지니어 지훈은 3년 전 지구로 귀환한 연인 서연이 남긴 오래된 음성 데이터 조각을 복원하고 있다. 정거장의 거대한 통유리 창밖으로는 푸른 얼음 고리가 빛나고, 인공지능 시스템은 곧 태양풍 폭풍이 정거장을 덮칠 것이라 경고한다. 지훈은 마지막 전력을 통신 안테나에 집중해, 수억 킬로미터 떨어진 지구의 밤하늘을 향해 단 하나의 작별 인사를 송신한다."
+            },
+            fantasy: {
+                genre: "감성 판타지",
+                style: "Studio Ghibli inspired hand-painted anime style, lush scenery, warm nostalgic lighting, detailed background art",
+                text: "여름비가 그친 오후, 열두 살 소녀 하은은 할머니 댁 뒷산의 이끼 낀 터널 너머에서 물 위를 달리는 낡은 은빛 전차를 발견한다. 차장인 말하는 검은 고양이의 안내를 받아 전차에 오른 하은은, 구름과 바다가 맞닿은 '별빛 우체국'으로 향한다. 그곳에서 하은은 어린 시절 잃어버렸던 강아지 '보리'의 따뜻한 기억과 다시 마주하고, 해 질 녘 노을빛을 따라 집으로 돌아온다."
+            },
+            noir: {
+                genre: "느와르 / 미스터리",
+                style: "Cyberpunk neon aesthetic, rain-slicked streets, volumetric fog, blade runner style, high contrast cyan and magenta lighting",
+                text: "네온사인이 빗물에 번지는 2088년 서울 종로의 뒷골목. 사립탐정 강혁의 사무실에 의문의 여인이 찾아와 사라진 기억 칩을 찾아달라고 의뢰한다. 단서를 쫓아 도착한 폐쇄된 지하 재즈 바에서 강혁은 그 칩이 거대 기업의 비밀 실험뿐만 아니라, 자신이 잃어버린 과거의 진실과 연결되어 있음을 깨닫는다. 빗소리 속에 총성이 울리고, 강혁은 코트 깃을 세운 채 어둠 속으로 발걸음을 옮긴다."
+            }
+        };
+
+        let appState = {
+            currentStep: 1,
+            storyText: "",
+            selectedGenre: "SF / 우주",
+            selectedStyle: "Cinematic live-action film still, anamorphic lens, 35mm film grain, dramatic lighting, photorealistic, 8k",
+            targetSceneCount: 5,
+            movieData: null, // { title, synopsis, musicMood, characters, scenes: [...] }
+            // 플레이어 상태
+            currentSceneIdx: 0,
+            isPlaying: false,
+            ttsEnabled: true,
+            bgmEnabled: true,
+            playbackSpeed: 1.0,
+            sceneTimer: null,
+            audioCtx: null,
+            bgmNodes: null
+        };
+
+        // =========================================================================
+        // 2. 초기화 및 UI 이벤트 바인딩
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+
+            const storyInput = document.getElementById('story-input');
+            const charCount = document.getElementById('char-count');
+            const sceneRange = document.getElementById('scene-count-range');
+            const sceneLabel = document.getElementById('scene-count-label');
+
+            // 글자수 카운터
+            storyInput.addEventListener('input', () => {
+                charCount.textContent = `${storyInput.value.length} / 2000자`;
+            });
+
+            // 씬 개수 슬라이더
+            sceneRange.addEventListener('input', () => {
+                appState.targetSceneCount = parseInt(sceneRange.value, 10);
+                sceneLabel.textContent = `${appState.targetSceneCount}개 장면`;
+            });
+
+            // 장르 선택 버튼 바인딩
+            document.querySelectorAll('#genre-options .option-chip').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('#genre-options .option-chip').forEach(b => {
+                        b.className = "option-chip p-2.5 rounded-xl border border-white/10 bg-cinema-800 text-gray-300 hover:border-white/30 text-xs font-medium text-center transition-all";
+                    });
+                    btn.className = "option-chip active-genre p-2.5 rounded-xl border text-xs font-medium text-center transition-all bg-amber-500/20 border-amber-500 text-amber-300";
+                    appState.selectedGenre = btn.dataset.value;
+                });
+            });
+
+            // 스타일 선택 버튼 바인딩
+            document.querySelectorAll('#style-options .style-chip').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('#style-options .style-chip').forEach(b => {
+                        b.className = "style-chip flex items-center gap-3 p-3 rounded-xl border border-white/10 bg-cinema-800 hover:border-white/30 text-left transition-all";
+                        b.querySelector('div > div:first-child').classList.replace('text-amber-300', 'text-gray-200');
+                    });
+                    btn.className = "style-chip active-style flex items-center gap-3 p-3 rounded-xl border bg-amber-500/20 border-amber-500 text-left transition-all";
+                    btn.querySelector('div > div:first-child').classList.replace('text-gray-200', 'text-amber-300');
+                    appState.selectedStyle = btn.dataset.value;
+                });
+            });
+
+            // 기본 샘플 스토리 하나 미리 채워두기
+            loadSampleStory('scifi', false);
+        });
+
+        // 알림 토스트 표시 (alert 대신 사용)
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-cinema-800 border-amber-500/50 text-amber-200',
+                success: 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200',
+                error: 'bg-rose-950/90 border-rose-500/50 text-rose-200'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-2xl text-xs sm:text-sm font-medium flex items-center gap-2.5 backdrop-blur-md transition-all transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // 샘플 스토리 불러오기
+        function loadSampleStory(key, notify = true) {
+            const sample = SAMPLE_STORIES[key];
+            if (!sample) return;
+
+            const storyInput = document.getElementById('story-input');
+            storyInput.value = sample.text;
+            document.getElementById('char-count').textContent = `${sample.text.length} / 2000자`;
+
+            // 장르 매칭 클릭
+            const genreBtn = Array.from(document.querySelectorAll('#genre-options .option-chip')).find(b => b.dataset.value === sample.genre);
+            if (genreBtn) genreBtn.click();
+
+            // 스타일 매칭 클릭
+            const styleBtn = Array.from(document.querySelectorAll('#style-options .style-chip')).find(b => b.dataset.value === sample.style);
+            if (styleBtn) styleBtn.click();
+
+            if (notify) showToast("샘플 스토리가 에디터에 입력되었습니다.", "info");
+        }
+
+        function clearStory() {
+            const storyInput = document.getElementById('story-input');
+            storyInput.value = "";
+            document.getElementById('char-count').textContent = "0 / 2000자";
+            storyInput.focus();
+        }
+
+        // 화면 단계 전환
+        function switchStep(step) {
+            if (step > 1 && !appState.movieData) return;
+
+            // 상영관 벗어날 때 재생 중지
+            if (appState.currentStep === 3 && step !== 3) {
+                stopPlayback();
+            }
+
+            appState.currentStep = step;
+            document.getElementById('step-1-view').classList.toggle('hidden', step !== 1);
+            document.getElementById('step-2-view').classList.toggle('hidden', step !== 2);
+            document.getElementById('step-3-view').classList.toggle('hidden', step !== 3);
+
+            // 네비게이션 버튼 활성화 업데이트
+            [1, 2, 3].forEach(num => {
+                const btn = document.getElementById(`nav-step-${num}`);
+                if (num === 1 || appState.movieData) {
+                    btn.disabled = false;
+                }
+                if (num === step) {
+                    btn.className = "step-btn flex items-center gap-2 px-4 py-1.5 rounded-xl text-sm font-medium transition-all bg-amber-500 text-cinema-950 shadow";
+                } else {
+                    btn.className = "step-btn flex items-center gap-2 px-4 py-1.5 rounded-xl text-sm font-medium transition-all text-gray-400 hover:text-white disabled:opacity-40 disabled:cursor-not-allowed";
+                }
+            });
+
+            const stepNames = { 1: "1단계: 스토리 작성", 2: "2단계: 스토리보드", 3: "3단계: 영화 상영" };
+            document.getElementById('mobile-step-badge').textContent = stepNames[step];
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // =========================================================================
+        // 3. Gemini API 연동: 시나리오 분석 & 장면 분할 + 이미지 생성
+        // =========================================================================
+        async function fetchWithBackoff(url, options, maxRetries = 2) {
+            let delay = 900;
+            let lastError = null;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        let errDetail = `HTTP ${response.status}`;
+                        try {
+                            const errJson = await response.json();
+                            if (errJson?.error?.message) {
+                                errDetail += `: ${errJson.error.message}`;
+                            }
+                        } catch (_) {}
+                        throw new Error(errDetail);
+                    }
+                    return await response.json();
+                } catch (err) {
+                    lastError = err;
+                    if (attempt === maxRetries) throw lastError;
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        function closeErrorModal() {
+            document.getElementById('error-fallback-modal').classList.add('hidden');
+        }
+
+        // 영화 제작 파이프라인 시작
+        async function startMovieProduction() {
+            const storyText = document.getElementById('story-input').value.trim();
+            if (storyText.length < 20) {
+                showToast("영화로 만들 스토리를 최소 20자 이상 입력해주세요.", "error");
+                return;
+            }
+
+            appState.storyText = storyText;
+            const loadingModal = document.getElementById('ai-loading-modal');
+            const loadingSubtext = document.getElementById('loading-modal-subtext');
+            loadingSubtext.textContent = "원작의 감정선과 배경을 파악하여 핵심 장면 분할 및 카메라 콘티를 작성 중입니다...";
+            loadingModal.classList.remove('hidden');
+
+            try {
+                // 1단계: Gemini 2.5 Flash 텍스트 모델로 시나리오 분석 및 씬 구조화
+                const scenario = await analyzeStoryWithGemini(storyText, appState.selectedGenre, appState.selectedStyle, appState.targetSceneCount);
+
+                // 씬 상태 초기화
+                scenario.scenes = scenario.scenes.map((sc, idx) => ({
+                    ...sc,
+                    sceneNumber: idx + 1,
+                    imageUrl: null,
+                    imageLoading: true,
+                    imageError: false
+                }));
+
+                appState.movieData = scenario;
+                loadingModal.classList.add('hidden');
+
+                // 스토리보드 화면 렌더링 및 전환
+                renderStoryboard();
+                switchStep(2);
+                showToast(`'${scenario.title}' 시나리오 분석 완료! 장면 일러스트를 생성합니다.`, "success");
+
+                // 2단계: 각 씬의 이미지를 순차적으로 생성 (실패 시 자동 폴백 아트웍 적용)
+                generateAllSceneImages();
+
+            } catch (error) {
+                console.error("Scenario generation failed:", error);
+                loadingModal.classList.add('hidden');
+
+                const reason = error?.message || "알 수 없는 네트워크/API 응답 오류";
+                showToast(`AI 분석 오류: ${reason}`, "error");
+
+                document.getElementById('error-detail-message').textContent = `상세 원인: ${reason}`;
+                document.getElementById('error-fallback-modal').classList.remove('hidden');
+                lucide.createIcons();
+            }
+        }
+
+        // Gemini 2.5 Flash 호출 (JSON 스키마 구조화 출력 + 견고한 JSON 추출)
+        async function analyzeStoryWithGemini(story, genre, visualStyle, sceneCount) {
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+
+            const systemPrompt = `당신은 세계적인 영화 감독이자 시나리오 작가입니다.
+사용자가 입력한 짧은 스토리를 바탕으로 감동적이고 몰입감 넘치는 단편 영화 시나리오를 설계하세요.
+반드시 지정된 JSON 형식으로만 응답해야 하며, 한국어 필드(title, synopsis, musicMood, characters, location, narration, speaker)는 자연스럽고 영화적인 한국어로 작성하세요.
+단, 'imagePrompt' 필드는 이미지 생성 AI가 최고 품질의 16:9 영화 스틸컷을 그릴 수 있도록 반드시 상세한 영어(English)로 작성하세요.
+imagePrompt에는 캐릭터의 외모 일관성(나이, 복장, 헤어스타일), 조명, 구도, 분위기, 그리고 지정된 화풍(${visualStyle})이 포함되어야 하며, 이미지 안에 글자나 자막이 절대 들어가지 않도록(no text, no watermark, no subtitles) 묘사하세요.`;
+
+            const userQuery = `다음 스토리를 [${genre}] 장르의 ${sceneCount}개 장면(Scene)으로 구성된 영화로 각색해주세요.
+
+[원작 스토리]
+${story}
+
+[비주얼 화풍]
+${visualStyle}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            title: { type: "STRING", description: "영화의 감각적인 한국어 제목" },
+                            synopsis: { type: "STRING", description: "2문장 이내의 영화 시놉시스 (한국어)" },
+                            musicMood: { type: "STRING", description: "배경음악 분위기 (예: 몽환적인 우주 신스, 서정적인 피아노 선율 등)" },
+                            characters: {
+                                type: "ARRAY",
+                                items: { type: "STRING" },
+                                description: "주요 등장인물 이름과 간단한 소개"
+                            },
+                            scenes: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        location: { type: "STRING", description: "장면 배경 장소 및 시간대 (예: 정거장 관측실 - 심야)" },
+                                        cameraMotion: {
+                                            type: "STRING",
+                                            enum: ["zoom-in", "zoom-out", "pan-right", "pan-left", "tilt-up"],
+                                            description: "카메라 연출 움직임"
+                                        },
+                                        cameraLabel: { type: "STRING", description: "한국어 카메라 연출 지시 (예: 천천히 클로즈업, 좌에서 우로 패닝)" },
+                                        speaker: { type: "STRING", description: "화자 이름 (나레이션인 경우 '나레이션'으로 표기)" },
+                                        narration: { type: "STRING", description: "성우가 낭독하고 자막으로 출력될 영화 대사 또는 나레이션 (한국어, 1~2문장)" },
+                                        imagePrompt: { type: "STRING", description: "Detailed English prompt for 16:9 cinematic still image generation, consistent character appearance, lighting, composition, no text" }
+                                    },
+                                    required: ["location", "cameraMotion", "cameraLabel", "speaker", "narration", "imagePrompt"]
+                                }
+                            }
+                        },
+                        required: ["title", "synopsis", "musicMood", "characters", "scenes"]
+                    }
+                }
+            };
+
+            const result = await fetchWithBackoff(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!rawText) throw new Error("Gemini API에서 빈 시나리오 응답이 반환되었습니다.");
+
+            // 마크다운 코드블록(```json ... ```)이 섞여 있을 경우를 대비한 정제 파싱
+            const cleanedJson = rawText.replace(/```json|```/gi, '').trim();
+            try {
+                const parsed = JSON.parse(cleanedJson);
+                if (!parsed.scenes || !Array.isArray(parsed.scenes) || parsed.scenes.length === 0) {
+                    throw new Error("생성된 장면(scenes) 데이터가 비어 있습니다.");
+                }
+                return parsed;
+            } catch (parseErr) {
+                throw new Error(`시나리오 JSON 데이터 파싱 오류 (${parseErr.message})`);
+            }
+        }
+
+        // 모든 씬 이미지 생성 관리
+        async function generateAllSceneImages() {
+            if (!appState.movieData) return;
+            const scenes = appState.movieData.scenes;
+            updateImageProgress();
+
+            for (let i = 0; i < scenes.length; i++) {
+                await generateSingleSceneImage(i);
+            }
+        }
+
+        // 개별 씬 이미지 생성 (Imagen 3.0 -> Gemini 2.5 Flash Image -> 고품질 시네마틱 SVG 아트웍 자동 폴백)
+        async function generateSingleSceneImage(sceneIndex) {
+            const scene = appState.movieData.scenes[sceneIndex];
+            if (!scene) return;
+
+            scene.imageLoading = true;
+            scene.imageError = false;
+            updateSceneCardUI(sceneIndex);
+            updateImageProgress();
+
+            const enhancedPrompt = `${scene.imagePrompt}, ${appState.selectedStyle}, wide cinematic movie frame 16:9, dramatic composition, high detail, no text, no subtitles, no watermark`;
+            let generatedDataUrl = null;
+
+            // 1차 시도: Imagen 3.0 (:predict)
+            try {
+                const imagenUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${apiKey}`;
+                const imagenPayload = {
+                    instances: [{ prompt: enhancedPrompt }],
+                    parameters: { sampleCount: 1, aspectRatio: "16:9" }
+                };
+                const imagenRes = await fetchWithBackoff(imagenUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(imagenPayload)
+                }, 1);
+
+                const b64 = imagenRes?.predictions?.[0]?.bytesBase64Encoded;
+                if (b64) {
+                    const mime = imagenRes.predictions[0].mimeType || 'image/png';
+                    generatedDataUrl = `data:${mime};base64,${b64}`;
+                }
+            } catch (err1) {
+                console.warn(`Scene ${sceneIndex + 1} Imagen 3.0 fallback triggered:`, err1.message);
+            }
+
+            // 2차 시도: Gemini 2.5 Flash Image (:generateContent)
+            if (!generatedDataUrl) {
+                try {
+                    const geminiImgUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${apiKey}`;
+                    const geminiPayload = {
+                        contents: [{ role: 'user', parts: [{ text: enhancedPrompt }] }],
+                        generationConfig: {
+                            responseModalities: ['IMAGE'],
+                            imageConfig: { aspectRatio: "16:9" }
+                        }
+                    };
+                    const geminiRes = await fetchWithBackoff(geminiImgUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(geminiPayload)
+                    }, 1);
+
+                    const part = geminiRes?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+                    if (part?.inlineData?.data) {
+                        const mime = part.inlineData.mimeType || 'image/png';
+                        generatedDataUrl = `data:${mime};base64,${part.inlineData.data}`;
+                    }
+                } catch (err2) {
+                    console.warn(`Scene ${sceneIndex + 1} Gemini Image fallback triggered:`, err2.message);
+                }
+            }
+
+            // 3차 자동 폴백: 클라우드 이미지 할당량 초과/오프라인 시 16:9 시네마틱 SVG 일러스트 프레임 즉시 렌더링
+            if (!generatedDataUrl) {
+                generatedDataUrl = createCinematicSvgArtwork(scene, sceneIndex, appState.selectedGenre);
+            }
+
+            scene.imageUrl = generatedDataUrl;
+            scene.imageLoading = false;
+            scene.imageError = false;
+
+            updateSceneCardUI(sceneIndex);
+            updateImageProgress();
+
+            // 현재 극장 모드에서 해당 씬을 보고 있다면 즉시 반영
+            if (appState.currentStep === 3 && appState.currentSceneIdx === sceneIndex && scene.imageUrl) {
+                const imgEl = document.getElementById('theater-scene-image');
+                const fallbackEl = document.getElementById('theater-image-fallback');
+                imgEl.src = scene.imageUrl;
+                imgEl.classList.remove('opacity-0');
+                fallbackEl.classList.add('hidden');
+            }
+        }
+
+        // 장르와 장면에 어울리는 고품질 16:9 시네마틱 SVG 일러스트 생성기
+        function createCinematicSvgArtwork(scene, idx, genre) {
+            const palettes = {
+                "SF / 우주": { bg1: "#050b1f", bg2: "#122b5c", accent: "#38bdf8", glow: "#818cf8", motif: "planet" },
+                "감성 판타지": { bg1: "#0b2421", bg2: "#1d4e47", accent: "#34d399", glow: "#fde047", motif: "forest" },
+                "느와르 / 미스터리": { bg1: "#140718", bg2: "#2e1038", accent: "#f43f5e", glow: "#22d3ee", motif: "city" },
+                "서정적 로맨스": { bg1: "#271024", bg2: "#582246", accent: "#fb7185", glow: "#fdba74", motif: "sunset" },
+                "웅장한 어드벤처": { bg1: "#1c1308", bg2: "#452c11", accent: "#f59e0b", glow: "#fef08a", motif: "mountains" },
+                "잔잔한 휴먼 드라마": { bg1: "#141824", bg2: "#2b354d", accent: "#fbbf24", glow: "#93c5fd", motif: "window" }
+            };
+            const p = palettes[genre] || palettes["SF / 우주"];
+            const seed = (idx + 1) * 37;
+
+            // 별빛/입자 생성
+            let particles = "";
+            for (let i = 0; i < 28; i++) {
+                const cx = ((seed * (i + 3) * 19) % 1240) + 20;
+                const cy = ((seed * (i + 7) * 13) % 440) + 20;
+                const r = (i % 3) + 1.2;
+                const op = ((i % 6) + 3) / 10;
+                particles += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${p.glow}" opacity="${op}" />`;
+            }
+
+            // 장르별 시네마틱 배경 실루엣
+            let scenery = "";
+            if (p.motif === "planet") {
+                scenery = `
+                    <circle cx="${860 - idx * 60}" cy="260" r="155" fill="url(#orbGrad)" opacity="0.88"/>
+                    <ellipse cx="${860 - idx * 60}" cy="260" rx="290" ry="44" transform="rotate(-14 ${860 - idx * 60} 260)" fill="none" stroke="${p.accent}" stroke-width="5" opacity="0.65"/>
+                    <path d="M0,580 Q420,490 840,560 T1280,530 L1280,720 L0,720 Z" fill="#030612"/>
+                `;
+            } else if (p.motif === "city") {
+                scenery = `
+                    <rect x="90" y="240" width="110" height="480" fill="#09040d"/>
+                    <rect x="230" y="170" width="140" height="550" fill="#0d0614"/>
+                    <rect x="410" y="290" width="120" height="430" fill="#08030c"/>
+                    <rect x="760" y="190" width="160" height="530" fill="#0d0614"/>
+                    <rect x="960" y="250" width="130" height="470" fill="#09040d"/>
+                    <line x1="250" y1="220" x2="250" y2="520" stroke="${p.accent}" stroke-width="4" opacity="0.8"/>
+                    <line x1="890" y1="230" x2="890" y2="540" stroke="${p.glow}" stroke-width="4" opacity="0.8"/>
+                `;
+            } else {
+                scenery = `
+                    <circle cx="${640 + (idx - 2) * 80}" cy="310" r="130" fill="url(#orbGrad)" opacity="0.75"/>
+                    <path d="M0,560 L260,390 L520,530 L820,360 L1100,510 L1280,420 L1280,720 L0,720 Z" fill="#070a0f" opacity="0.92"/>
+                    <path d="M0,620 Q360,540 720,610 T1280,580 L1280,720 L0,720 Z" fill="#040609"/>
+                `;
+            }
+
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+                <defs>
+                    <linearGradient id="skyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="${p.bg1}"/>
+                        <stop offset="100%" stop-color="${p.bg2}"/>
+                    </linearGradient>
+                    <radialGradient id="orbGrad" cx="35%" cy="35%" r="65%">
+                        <stop offset="0%" stop-color="${p.glow}"/>
+                        <stop offset="60%" stop-color="${p.accent}"/>
+                        <stop offset="100%" stop-color="${p.bg1}"/>
+                    </radialGradient>
+                </defs>
+                <rect width="1280" height="720" fill="url(#skyGrad)"/>
+                ${particles}
+                ${scenery}
+                <rect width="1280" height="720" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="8"/>
+            </svg>`;
+
+            return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+        }
+
+        // =========================================================================
+        // 3-2. 기본 AI 연출 엔진 (오프라인 스마트 로컬 시나리오 분할기)
+        // =========================================================================
+        function runOfflineSmartDirector() {
+            closeErrorModal();
+            const story = appState.storyText || document.getElementById('story-input').value.trim();
+            const count = appState.targetSceneCount;
+            const genre = appState.selectedGenre;
+
+            // 문장 단위로 자연스럽게 분리 후 목표 씬 개수에 맞춰 균등 분배
+            const rawSentences = story
+                .split(/(?<=[.!?。])\s+/)
+                .map(s => s.trim())
+                .filter(s => s.length > 0);
+
+            const chunks = [];
+            if (rawSentences.length >= count) {
+                const step = rawSentences.length / count;
+                for (let i = 0; i < count; i++) {
+                    const start = Math.floor(i * step);
+                    const end = i === count - 1 ? rawSentences.length : Math.floor((i + 1) * step);
+                    chunks.push(rawSentences.slice(start, end).join(' '));
+                }
+            } else {
+                // 문장 수가 적을 경우 구두점/어절 기준으로 분할
+                const words = story.split(/\s+/);
+                const chunkSize = Math.max(1, Math.ceil(words.length / count));
+                for (let i = 0; i < count; i++) {
+                    const part = words.slice(i * chunkSize, (i + 1) * chunkSize).join(' ');
+                    chunks.push(part || story);
+                }
+            }
+
+            const cameraPresets = [
+                { motion: "zoom-in", label: "천천히 클로즈업 (Slow Zoom In)" },
+                { motion: "pan-right", label: "좌에서 우로 와이드 패닝" },
+                { motion: "tilt-up", label: "아래에서 위로 틸트 업" },
+                { motion: "pan-left", label: "우에서 좌로 시선 이동" },
+                { motion: "zoom-out", label: "광각 풀샷으로 줌 아웃" },
+                { motion: "zoom-in", label: "감정선 집중 클로즈업" }
+            ];
+
+            const stageLabels = [
+                "제1막: 도입부 - 이야기의 시작",
+                "제2막: 전개 - 새로운 단서와 만남",
+                "제3막: 심화 - 고조되는 긴장과 감정",
+                "제4막: 절정 - 결정적인 순간",
+                "제5막: 여운 - 마지막 선택",
+                "에필로그: 남겨진 기억"
+            ];
+
+            const firstLine = rawSentences[0] || story.slice(0, 40);
+            const autoTitle = firstLine.length > 18 ? firstLine.slice(0, 18).replace(/[.,!?]$/, '') + "..." : firstLine;
+
+            const scenes = chunks.map((text, idx) => {
+                const cam = cameraPresets[idx % cameraPresets.length];
+                const sceneObj = {
+                    sceneNumber: idx + 1,
+                    location: stageLabels[idx] || `장면 #${idx + 1}`,
+                    cameraMotion: cam.motion,
+                    cameraLabel: cam.label,
+                    speaker: "나레이션",
+                    narration: text,
+                    imagePrompt: `Cinematic ${genre} movie scene ${idx + 1}, atmospheric lighting, 16:9 widescreen`,
+                    imageUrl: null,
+                    imageLoading: false,
+                    imageError: false
+                };
+                sceneObj.imageUrl = createCinematicSvgArtwork(sceneObj, idx, genre);
+                return sceneObj;
+            });
+
+            appState.movieData = {
+                title: autoTitle || "무제의 단편 영화",
+                synopsis: story.length > 110 ? story.slice(0, 110) + "..." : story,
+                musicMood: `${genre} 시네마틱 앰비언트`,
+                characters: ["주인공", "내레이터"],
+                scenes
+            };
+
+            renderStoryboard();
+            updateImageProgress();
+            switchStep(2);
+            showToast("기본 AI 연출 엔진으로 스토리보드와 16:9 아트웍이 완성되었습니다!", "success");
+        }
+                    return await response.json();
+                } catch (err) {
+                    if (attempt === maxRetries - 1) throw err;
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        // 영화 제작 파이프라인 시작
+        async function startMovieProduction() {
+            const storyText = document.getElementById('story-input').value.trim();
+            if (storyText.length < 20) {
+                showToast("영화로 만들 스토리를 최소 20자 이상 입력해주세요.", "error");
+                return;
+            }
+
+            appState.storyText = storyText;
+            const loadingModal = document.getElementById('ai-loading-modal');
+            loadingModal.classList.remove('hidden');
+
+            try {
+                // 1단계: Gemini 텍스트 모델로 시나리오 분석 및 씬 구조화
+                const scenario = await analyzeStoryWithGemini(storyText, appState.selectedGenre, appState.selectedStyle, appState.targetSceneCount);
+                
+                // 씬 상태 초기화
+                scenario.scenes = scenario.scenes.map((sc, idx) => ({
+                    ...sc,
+                    sceneNumber: idx + 1,
+                    imageUrl: null,
+                    imageLoading: true,
+                    imageError: false
+                }));
+
+                appState.movieData = scenario;
+                loadingModal.classList.add('hidden');
+
+                // 스토리보드 화면 렌더링 및 전환
+                renderStoryboard();
+                switchStep(2);
+                showToast(`'${scenario.title}' 시나리오 분석 완료! 장면 일러스트를 생성합니다.`, "success");
+
+                // 2단계: 각 씬의 이미지를 순차/병렬로 생성
+                generateAllSceneImages();
+
+            } catch (error) {
+                console.error("Scenario generation failed:", error);
+                loadingModal.classList.add('hidden');
+                showToast("AI 시나리오 분석 중 문제가 발생했습니다. 잠시 후 다시 시도해주세요.", "error");
+            }
+        }
+
+        // Gemini 3 Flash Preview 호출 (JSON 스키마 구조화 출력)
+        async function analyzeStoryWithGemini(story, genre, visualStyle, sceneCount) {
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const systemPrompt = `당신은 세계적인 영화 감독이자 시나리오 작가입니다.
+사용자가 입력한 짧은 스토리를 바탕으로 감동적이고 몰입감 넘치는 단편 영화 시나리오를 설계하세요.
+반드시 지정된 JSON 형식으로만 응답해야 하며, 한국어 필드(title, synopsis, musicMood, characters, location, narration, speaker)는 자연스럽고 영화적인 한국어로 작성하세요.
+단, 'imagePrompt' 필드는 이미지 생성 AI가 최고 품질의 16:9 영화 스틸컷을 그릴 수 있도록 반드시 상세한 영어(English)로 작성하세요.
+imagePrompt에는 캐릭터의 외모 일관성(나이, 복장, 헤어스타일), 조명, 구도, 분위기, 그리고 지정된 화풍(${visualStyle})이 포함되어야 하며, 이미지 안에 글자나 자막이 절대 들어가지 않도록(no text, no watermark, no subtitles) 묘사하세요.`;
+
+            const userQuery = `다음 스토리를 [${genre}] 장르의 ${sceneCount}개 장면(Scene)으로 구성된 영화로 각색해주세요.
+
+[원작 스토리]
+${story}
+
+[비주얼 화풍]
+${visualStyle}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            title: { type: "STRING", description: "영화의 감각적인 한국어 제목" },
+                            synopsis: { type: "STRING", description: "2문장 이내의 영화 시놉시스 (한국어)" },
+                            musicMood: { type: "STRING", description: "배경음악 분위기 (예: 몽환적인 우주 신스, 서정적인 피아노 선율 등)" },
+                            characters: {
+                                type: "ARRAY",
+                                items: { type: "STRING" },
+                                description: "주요 등장인물 이름과 간단한 소개"
+                            },
+                            scenes: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        location: { type: "STRING", description: "장면 배경 장소 및 시간대 (예: 정거장 관측실 - 심야)" },
+                                        cameraMotion: {
+                                            type: "STRING",
+                                            enum: ["zoom-in", "zoom-out", "pan-right", "pan-left", "tilt-up"],
+                                            description: "카메라 연출 움직임"
+                                        },
+                                        cameraLabel: { type: "STRING", description: "한국어 카메라 연출 지시 (예: 천천히 클로즈업, 좌에서 우로 패닝)" },
+                                        speaker: { type: "STRING", description: "화자 이름 (나레이션인 경우 '나레이션'으로 표기)" },
+                                        narration: { type: "STRING", description: "성우가 낭독하고 자막으로 출력될 영화 대사 또는 나레이션 (한국어, 1~2문장)" },
+                                        imagePrompt: { type: "STRING", description: "Detailed English prompt for 16:9 cinematic still image generation, consistent character appearance, lighting, composition, no text" }
+                                    },
+                                    required: ["location", "cameraMotion", "cameraLabel", "speaker", "narration", "imagePrompt"]
+                                }
+                            }
+                        },
+                        required: ["title", "synopsis", "musicMood", "characters", "scenes"]
+                    }
+                }
+            };
+
+            const result = await fetchWithBackoff(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const jsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!jsonText) throw new Error("Empty response from Gemini");
+            return JSON.parse(jsonText);
+        }
+
+        // 모든 씬 이미지 생성 관리
+        async function generateAllSceneImages() {
+            if (!appState.movieData) return;
+            const scenes = appState.movieData.scenes;
+            updateImageProgress();
+
+            // 안정적인 API 호출을 위해 순차적으로 생성하되 UI는 즉시 업데이트
+            for (let i = 0; i < scenes.length; i++) {
+                await generateSingleSceneImage(i);
+            }
+        }
+
+        // 개별 씬 이미지 생성 (Gemini 3.1 Flash Image 활용)
+        async function generateSingleSceneImage(sceneIndex) {
+            const scene = appState.movieData.scenes[sceneIndex];
+            if (!scene) return;
+
+            scene.imageLoading = true;
+            scene.imageError = false;
+            updateSceneCardUI(sceneIndex);
+            updateImageProgress();
+
+            try {
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
+                const enhancedPrompt = `${scene.imagePrompt}, ${appState.selectedStyle}, wide cinematic movie frame, dramatic composition, high detail, no text, no subtitles, no UI`;
+
+                const payload = {
+                    contents: [{
+                        role: 'user',
+                        parts: [{ text: enhancedPrompt }]
+                    }],
+                    generationConfig: {
+                        responseModalities: ['IMAGE'],
+                        imageConfig: {
+                            aspectRatio: "16:9"
+                        }
+                    }
+                };
+
+                const result = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const part = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+                if (part && part.inlineData?.data) {
+                    const mimeType = part.inlineData.mimeType || 'image/png';
+                    scene.imageUrl = `data:${mimeType};base64,${part.inlineData.data}`;
+                    scene.imageLoading = false;
+                } else {
+                    throw new Error("No inlineData returned");
+                }
+            } catch (err) {
+                console.error(`Scene ${sceneIndex + 1} image generation error:`, err);
+                scene.imageLoading = false;
+                scene.imageError = true;
+            }
+
+            updateSceneCardUI(sceneIndex);
+            updateImageProgress();
+
+            // 만약 현재 극장 모드에서 해당 씬을 보고 있다면 즉시 반영
+            if (appState.currentStep === 3 && appState.currentSceneIdx === sceneIndex && scene.imageUrl) {
+                const imgEl = document.getElementById('theater-scene-image');
+                const fallbackEl = document.getElementById('theater-image-fallback');
+                imgEl.src = scene.imageUrl;
+                imgEl.classList.remove('opacity-0');
+                fallbackEl.classList.add('hidden');
+            }
+        }
+
+        // 이미지 생성 전체 진행률 업데이트
+        function updateImageProgress() {
+            if (!appState.movieData) return;
+            const total = appState.movieData.scenes.length;
+            const completed = appState.movieData.scenes.filter(s => s.imageUrl || s.imageError).length;
+            const percent = Math.round((completed / total) * 100);
+
+            document.getElementById('generation-progress-bar').style.width = `${percent}%`;
+            document.getElementById('generation-count-text').textContent = `${completed} / ${total} 완료`;
+
+            const statusText = document.getElementById('generation-status-text');
+            if (completed >= total) {
+                statusText.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i> <span class="text-emerald-400">모든 장면의 영화 스틸컷 촬영이 완료되었습니다! 지금 상영할 수 있습니다.</span>`;
+            } else {
+                statusText.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> AI 아트 디렉터가 장면 스틸컷을 촬영 중입니다... (${completed + 1}/${total})`;
+            }
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 4. 스토리보드 렌더링 및 편집 기능
+        // =========================================================================
+        function renderStoryboard() {
+            const data = appState.movieData;
+            if (!data) return;
+
+            document.getElementById('meta-genre-badge').textContent = appState.selectedGenre;
+            document.getElementById('meta-mood-badge').textContent = `🎵 음악 무드: ${data.musicMood}`;
+            document.getElementById('movie-title-display').textContent = data.title;
+            document.getElementById('movie-synopsis-display').textContent = data.synopsis;
+
+            const charContainer = document.getElementById('movie-characters-display');
+            charContainer.innerHTML = `<span class="font-semibold text-gray-300">등장인물:</span>` +
+                (data.characters || []).map(c => `<span class="px-2.5 py-0.5 rounded-md bg-cinema-800 border border-white/10 text-gray-300">${c}</span>`).join('');
+
+            const grid = document.getElementById('storyboard-grid');
+            grid.innerHTML = '';
+
+            data.scenes.forEach((scene, idx) => {
+                const card = document.createElement('div');
+                card.id = `scene-card-${idx}`;
+                card.className = "bg-cinema-900 rounded-3xl border border-white/10 overflow-hidden flex flex-col shadow-xl transition-all hover:border-white/20";
+                card.innerHTML = getSceneCardInnerHTML(scene, idx);
+                grid.appendChild(card);
+            });
+
+            lucide.createIcons();
+        }
+
+        function updateSceneCardUI(idx) {
+            const card = document.getElementById(`scene-card-${idx}`);
+            if (!card || !appState.movieData) return;
+            card.innerHTML = getSceneCardInnerHTML(appState.movieData.scenes[idx], idx);
+            lucide.createIcons();
+        }
+
+        function getSceneCardInnerHTML(scene, idx) {
+            let mediaContent = '';
+            if (scene.imageLoading) {
+                mediaContent = `
+                    <div class="w-full h-full flex flex-col items-center justify-center bg-cinema-950 text-gray-400 p-4">
+                        <i data-lucide="loader-2" class="w-8 h-8 text-amber-500 animate-spin mb-2"></i>
+                        <span class="text-xs font-medium text-amber-300">Scene #${scene.sceneNumber} 스틸컷 렌더링 중...</span>
+                    </div>
+                `;
+            } else if (scene.imageUrl) {
+                mediaContent = `
+                    <img src="${scene.imageUrl}" alt="Scene ${scene.sceneNumber}" class="w-full h-full object-cover" />
+                    <button type="button" onclick="generateSingleSceneImage(${idx})" class="absolute top-3 right-3 px-2.5 py-1.5 rounded-xl bg-black/70 hover:bg-black text-white text-xs font-medium backdrop-blur-md border border-white/15 flex items-center gap-1.5 transition-all" title="이 장면 이미지 다시 그리기">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-amber-400"></i> 이미지 재생성
+                    </button>
+                `;
+            } else {
+                mediaContent = `
+                    <div class="w-full h-full flex flex-col items-center justify-center bg-cinema-950 text-gray-400 p-4 text-center">
+                        <i data-lucide="image-off" class="w-8 h-8 text-rose-400 mb-2"></i>
+                        <span class="text-xs text-gray-400 mb-3">이미지 생성에 실패했습니다.</span>
+                        <button type="button" onclick="generateSingleSceneImage(${idx})" class="px-3 py-1.5 rounded-xl bg-amber-500 text-cinema-950 text-xs font-bold flex items-center gap-1">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> 다시 시도
+                        </button>
+                    </div>
+                `;
+            }
+
+            return `
+                <!-- 16:9 스틸컷 영역 -->
+                <div class="relative w-full aspect-video bg-black overflow-hidden border-b border-white/10">
+                    ${mediaContent}
+                    <div class="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-black/75 backdrop-blur-md border border-white/10 text-xs font-bold text-amber-400">
+                        SCENE #${scene.sceneNumber}
+                    </div>
+                    <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[11px] text-gray-300 pointer-events-none">
+                        <span class="px-2 py-0.5 rounded bg-black/70 backdrop-blur-sm truncate max-w-[60%]">📍 ${scene.location}</span>
+                        <span class="px-2 py-0.5 rounded bg-black/70 backdrop-blur-sm text-amber-300/90">🎥 ${scene.cameraLabel}</span>
+                    </div>
+                </div>
+
+                <!-- 대사 & 연출 편집 영역 -->
+                <div class="p-5 flex-1 flex flex-col justify-between space-y-3">
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-xs font-bold text-amber-400">화자: ${scene.speaker || '나레이션'}</span>
+                            <span class="text-[11px] text-gray-500">자막 직접 수정 가능</span>
+                        </div>
+                        <textarea rows="3" onchange="updateSceneNarration(${idx}, this.value)"
+                            class="w-full bg-cinema-950 text-gray-100 rounded-xl p-3 border border-white/10 focus:border-amber-500/60 focus:outline-none text-sm leading-relaxed resize-none">${scene.narration}</textarea>
+                    </div>
+                    <div class="pt-1 flex items-center justify-between text-[11px] text-gray-500">
+                        <span class="truncate max-w-[75%]" title="${scene.imagePrompt}">프롬프트: ${scene.imagePrompt}</span>
+                        <button type="button" onclick="previewSingleSceneInTheater(${idx})" class="text-amber-400 hover:text-amber-300 font-semibold flex items-center gap-1 shrink-0">
+                            <i data-lucide="play-circle" class="w-3.5 h-3.5"></i> 이 씬부터 재생
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateSceneNarration(idx, newText) {
+            if (appState.movieData && appState.movieData.scenes[idx]) {
+                appState.movieData.scenes[idx].narration = newText.trim();
+                showToast(`Scene #${idx + 1} 자막이 수정되었습니다.`, "info");
+            }
+        }
+
+        // 대본 및 스토리보드 HTML/텍스트 내보내기
+        function exportScript() {
+            if (!appState.movieData) return;
+            const d = appState.movieData;
+            let content = `====================================================\n`;
+            content += `영화 제목: ${d.title}\n`;
+            content += `장르: ${appState.selectedGenre} | 음악 무드: ${d.musicMood}\n`;
+            content += `시놉시스: ${d.synopsis}\n`;
+            content += `등장인물: ${(d.characters || []).join(', ')}\n`;
+            content += `====================================================\n\n`;
+
+            d.scenes.forEach(s => {
+                content += `[SCENE #${s.sceneNumber}] ${s.location}\n`;
+                content += `- 카메라 연출: ${s.cameraLabel} (${s.cameraMotion})\n`;
+                content += `- ${s.speaker}: "${s.narration}"\n`;
+                content += `- 아트 디렉션 프롬프트: ${s.imagePrompt}\n\n`;
+            });
+
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${d.title.replace(/\s+/g, '_')}_시나리오.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast("영화 시나리오 대본 파일이 저장되었습니다.", "success");
+        }
+
+        // =========================================================================
+        // 5. 시네마틱 극장 상영관 (플레이어 + Web Speech TTS + Web Audio BGM)
+        // =========================================================================
+        function enterTheaterMode(startIndex = 0) {
+            if (!appState.movieData) return;
+            switchStep(3);
+
+            document.getElementById('theater-movie-title').textContent = appState.movieData.title;
+            document.getElementById('ending-movie-title').textContent = appState.movieData.title;
+            document.getElementById('theater-ending-overlay').classList.add('hidden');
+
+            buildTheaterTimeline();
+            if (appState.bgmEnabled) startAmbientBGM();
+
+            playScene(startIndex);
+        }
+
+        function previewSingleSceneInTheater(idx) {
+            enterTheaterMode(idx);
+        }
+
+        function exitTheaterToStoryboard() {
+            stopPlayback();
+            switchStep(2);
+        }
+
+        function buildTheaterTimeline() {
+            const scenes = appState.movieData.scenes;
+            const segContainer = document.getElementById('theater-timeline-segments');
+            const thumbContainer = document.getElementById('theater-quick-thumbs');
+
+            segContainer.innerHTML = '';
+            thumbContainer.innerHTML = '';
+
+            scenes.forEach((sc, idx) => {
+                // 타임라인 세그먼트 바
+                const seg = document.createElement('div');
+                seg.id = `timeline-seg-${idx}`;
+                seg.onclick = () => playScene(idx);
+                seg.className = "h-1.5 flex-1 rounded-full bg-white/20 hover:bg-white/40 transition-all overflow-hidden";
+                seg.innerHTML = `<div id="timeline-fill-${idx}" class="h-full bg-amber-500 w-0 transition-all duration-300"></div>`;
+                segContainer.appendChild(seg);
+
+                // 퀵 점프 버튼
+                const btn = document.createElement('button');
+                btn.id = `quick-thumb-${idx}`;
+                btn.type = 'button';
+                btn.onclick = () => playScene(idx);
+                btn.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/5 hover:bg-white/15 text-gray-400 border border-white/10 transition-all";
+                btn.textContent = `#${idx + 1}`;
+                thumbContainer.appendChild(btn);
+            });
+        }
+
+        function playScene(idx) {
+            const scenes = appState.movieData.scenes;
+            if (idx < 0) idx = 0;
+            if (idx >= scenes.length) {
+                finishMovieScreening();
+                return;
+            }
+
+            // 기존 타이머 및 음성 초기화
+            clearTimeout(appState.sceneTimer);
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+
+            appState.currentSceneIdx = idx;
+            appState.isPlaying = true;
+            updatePlayPauseButton();
+            document.getElementById('theater-ending-overlay').classList.add('hidden');
+
+            const scene = scenes[idx];
+
+            // UI 텍스트 및 배지 갱신
+            document.getElementById('theater-scene-indicator').textContent = `SCENE 0${idx + 1} / 0${scenes.length}`;
+            document.getElementById('theater-camera-badge').textContent = `CAMERA: ${scene.cameraLabel}`;
+            document.getElementById('theater-location-tag').textContent = `📍 ${scene.location}`;
+
+            const speakerEl = document.getElementById('theater-speaker-name');
+            if (scene.speaker && scene.speaker !== '나레이션') {
+                speakerEl.textContent = scene.speaker;
+                speakerEl.classList.remove('hidden');
+            } else {
+                speakerEl.classList.add('hidden');
+            }
+
+            // 자막 페이드 애니메이션
+            const subEl = document.getElementById('theater-subtitle-text');
+            subEl.classList.add('opacity-0', 'translate-y-2');
+            setTimeout(() => {
+                subEl.textContent = scene.narration;
+                subEl.classList.remove('opacity-0', 'translate-y-2');
+            }, 200);
+
+            // 이미지 및 켄 번즈 모션 적용
+            const imgEl = document.getElementById('theater-scene-image');
+            const fallbackEl = document.getElementById('theater-image-fallback');
+
+            // 이전 애니메이션 클래스 제거
+            imgEl.className = "w-full h-full object-cover transition-opacity duration-700";
+            void imgEl.offsetWidth; // 리플로우 트리거
+
+            if (scene.imageUrl) {
+                imgEl.src = scene.imageUrl;
+                imgEl.classList.remove('opacity-0');
+                fallbackEl.classList.add('hidden');
+                imgEl.classList.add(`anim-${scene.cameraMotion || 'zoom-in'}`);
+            } else {
+                imgEl.classList.add('opacity-0');
+                fallbackEl.classList.remove('hidden');
+            }
+
+            // 타임라인 및 퀵버튼 하이라이트
+            scenes.forEach((_, i) => {
+                const fill = document.getElementById(`timeline-fill-${i}`);
+                const thumb = document.getElementById(`quick-thumb-${i}`);
+                if (fill) {
+                    fill.style.width = i <= idx ? '100%' : '0%';
+                }
+                if (thumb) {
+                    thumb.className = i === idx
+                        ? "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500 text-cinema-950 transition-all"
+                        : "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white/5 hover:bg-white/15 text-gray-400 border border-white/10 transition-all";
+                }
+            });
+
+            // 성우 TTS 나레이션 실행 및 다음 씬 자동 전환 예약
+            speakNarrationAndScheduleNext(scene.narration, idx);
+        }
+
+        function speakNarrationAndScheduleNext(text, idx) {
+            // 글자 수에 비례한 기본 체류 시간 (최소 5.5초)
+            const estimatedDurationMs = Math.max(5500, (text.length * 165) / appState.playbackSpeed);
+
+            if (appState.ttsEnabled && 'speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'ko-KR';
+                utterance.rate = appState.playbackSpeed;
+                utterance.pitch = 0.98;
+
+                // 한국어 음성 선택 시도
+                const voices = window.speechSynthesis.getVoices();
+                const koVoice = voices.find(v => v.lang.includes('ko'));
+                if (koVoice) utterance.voice = koVoice;
+
+                let advanced = false;
+                const advanceNext = () => {
+                    if (advanced || !appState.isPlaying || appState.currentSceneIdx !== idx) return;
+                    advanced = true;
+                    appState.sceneTimer = setTimeout(() => {
+                        if (appState.isPlaying && appState.currentSceneIdx === idx) {
+                            playScene(idx + 1);
+                        }
+                    }, 1200); // 대사 끝난 후 1.2초 여운
+                };
+
+                utterance.onend = advanceNext;
+                utterance.onerror = advanceNext;
+
+                window.speechSynthesis.speak(utterance);
+
+                // 안전장치 타이머 (TTS 이벤트가 누락될 경우 대비)
+                appState.sceneTimer = setTimeout(advanceNext, estimatedDurationMs + 3000);
+            } else {
+                // TTS 꺼짐 상태일 때는 타이머로 자동 진행
+                appState.sceneTimer = setTimeout(() => {
+                    if (appState.isPlaying && appState.currentSceneIdx === idx) {
+                        playScene(idx + 1);
+                    }
+                }, estimatedDurationMs);
+            }
+        }
+
+        function togglePlayPause() {
+            if (!appState.movieData) return;
+
+            if (appState.isPlaying) {
+                // 일시정지
+                appState.isPlaying = false;
+                clearTimeout(appState.sceneTimer);
+                if ('speechSynthesis' in window) window.speechSynthesis.pause();
+                document.getElementById('theater-scene-image').classList.add('anim-paused');
+            } else {
+                // 재생 재개
+                appState.isPlaying = true;
+                document.getElementById('theater-scene-image').classList.remove('anim-paused');
+                if ('speechSynthesis' in window && window.speechSynthesis.paused) {
+                    window.speechSynthesis.resume();
+                } else {
+                    playScene(appState.currentSceneIdx);
+                }
+            }
+            updatePlayPauseButton();
+        }
+
+        function updatePlayPauseButton() {
+            const icon = document.getElementById('icon-play-pause');
+            const statusBadge = document.getElementById('theater-status-badge');
+            if (appState.isPlaying) {
+                icon.setAttribute('data-lucide', 'pause');
+                statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> 상영 중`;
+                statusBadge.className = "inline-flex items-center gap-1.5 text-emerald-400";
+            } else {
+                icon.setAttribute('data-lucide', 'play');
+                statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> 일시정지`;
+                statusBadge.className = "inline-flex items-center gap-1.5 text-amber-400";
+            }
+            lucide.createIcons();
+        }
+
+        function prevScene() {
+            playScene(Math.max(0, appState.currentSceneIdx - 1));
+        }
+
+        function nextScene() {
+            playScene(appState.currentSceneIdx + 1);
+        }
+
+        function replayMovie() {
+            if (appState.bgmEnabled) startAmbientBGM();
+            playScene(0);
+        }
+
+        function finishMovieScreening() {
+            appState.isPlaying = false;
+            clearTimeout(appState.sceneTimer);
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            updatePlayPauseButton();
+            document.getElementById('theater-ending-overlay').classList.remove('hidden');
+        }
+
+        function stopPlayback() {
+            appState.isPlaying = false;
+            clearTimeout(appState.sceneTimer);
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            stopAmbientBGM();
+        }
+
+        function toggleTTS() {
+            appState.ttsEnabled = !appState.ttsEnabled;
+            const btn = document.getElementById('btn-toggle-tts');
+            if (appState.ttsEnabled) {
+                btn.className = "px-3 py-2 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-semibold flex items-center gap-1.5 transition-all";
+                showToast("AI 성우 나레이션이 켜졌습니다.", "info");
+                if (appState.isPlaying) playScene(appState.currentSceneIdx);
+            } else {
+                btn.className = "px-3 py-2 rounded-xl bg-cinema-800 text-gray-400 border border-white/10 text-xs font-semibold flex items-center gap-1.5 transition-all";
+                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+                showToast("AI 성우 나레이션이 음소거되었습니다.", "info");
+            }
+        }
+
+        function cyclePlaybackSpeed() {
+            const speeds = [1.0, 1.2, 0.85];
+            const nextIdx = (speeds.indexOf(appState.playbackSpeed) + 1) % speeds.length;
+            appState.playbackSpeed = speeds[nextIdx];
+            document.getElementById('btn-playback-speed').textContent = `${appState.playbackSpeed.toFixed(1)}x`;
+            if (appState.isPlaying) {
+                playScene(appState.currentSceneIdx);
+            }
+        }
+
+        function toggleFullscreen() {
+            const wrapper = document.getElementById('theater-screen-wrapper');
+            if (!document.fullscreenElement) {
+                wrapper.requestFullscreen().catch(() => {
+                    showToast("전체화면 모드를 지원하지 않는 환경입니다.", "error");
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        // =========================================================================
+        // 6. Web Audio API 기반 시네마틱 앰비언트 배경음악(BGM) 신시사이저
+        // =========================================================================
+        function toggleBGM() {
+            appState.bgmEnabled = !appState.bgmEnabled;
+            const btn = document.getElementById('btn-toggle-bgm');
+            if (appState.bgmEnabled) {
+                btn.className = "px-3 py-2 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-semibold flex items-center gap-1.5 transition-all";
+                startAmbientBGM();
+                showToast("시네마 앰비언트 사운드가 켜졌습니다.", "info");
+            } else {
+                btn.className = "px-3 py-2 rounded-xl bg-cinema-800 text-gray-400 border border-white/10 text-xs font-semibold flex items-center gap-1.5 transition-all";
+                stopAmbientBGM();
+                showToast("배경 사운드가 꺼졌습니다.", "info");
+            }
+        }
+
+        function startAmbientBGM() {
+            try {
+                stopAmbientBGM();
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioContext();
+                appState.audioCtx = ctx;
+
+                // 장르별 화음 주파수 설정 (따뜻하고 몽환적인 패드 화음)
+                const genreChords = {
+                    "SF / 우주": [110.00, 164.81, 196.00, 246.94],       // Am9 (신비로운 우주)
+                    "감성 판타지": [130.81, 196.00, 246.94, 293.66],     // Cmaj9 (따뜻한 동화)
+                    "느와르 / 미스터리": [98.00, 146.83, 174.61, 220.00], // Gm9 (어둡고 긴장감)
+                    "서정적 로맨스": [146.83, 220.00, 261.63, 329.63],   // Dm9 (애틋함)
+                    "웅장한 어드벤처": [110.00, 164.81, 220.00, 277.18], // A major (웅장함)
+                    "잔잔한 휴먼 드라마": [130.81, 164.81, 196.00, 246.94]
+                };
+                const freqs = genreChords[appState.selectedGenre] || genreChords["SF / 우주"];
+
+                const masterGain = ctx.createGain();
+                masterGain.gain.setValueAtTime(0.001, ctx.currentTime);
+                masterGain.gain.exponentialRampToValueAtTime(0.045, ctx.currentTime + 2.5); // 은은한 볼륨
+
+                const filter = ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(420, ctx.currentTime);
+
+                // LFO로 필터 주파수를 천천히 움직여 살아 숨쉬는 패드 사운드 구현
+                const lfo = ctx.createOscillator();
+                const lfoGain = ctx.createGain();
+                lfo.frequency.setValueAtTime(0.12, ctx.currentTime);
+                lfoGain.gain.setValueAtTime(140, ctx.currentTime);
+                lfo.connect(lfoGain);
+                lfoGain.connect(filter.frequency);
+                lfo.start();
+
+                filter.connect(masterGain);
+                masterGain.connect(ctx.destination);
+
+                const oscs = freqs.map((f, i) => {
+                    const osc = ctx.createOscillator();
+                    osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+                    osc.frequency.setValueAtTime(f, ctx.currentTime);
+                    osc.detune.setValueAtTime((i - 1.5) * 6, ctx.currentTime); // 풍성한 코러스 디튠
+                    osc.connect(filter);
+                    osc.start();
+                    return osc;
+                });
+
+                appState.bgmNodes = { oscs, lfo, masterGain };
+            } catch (e) {
+                console.warn("Web Audio BGM init skipped:", e);
+            }
+        }
+
+        function stopAmbientBGM() {
+            if (appState.bgmNodes && appState.audioCtx) {
+                try {
+                    appState.bgmNodes.oscs.forEach(o => o.stop());
+                    appState.bgmNodes.lfo.stop();
+                    appState.audioCtx.close();
+                } catch (e) {}
+            }
+            appState.bgmNodes = null;
+            appState.audioCtx = null;
+        }
+    </script>
+</body>
+</html>
